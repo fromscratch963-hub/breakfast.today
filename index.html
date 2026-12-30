@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>今日早餐</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header aria-label="食物分类">
+      <button><img src="./assets/icons/baozi.svg" alt="">主食</button>
+      <button><img src="./assets/icons/egg.svg" alt="">蛋白</button>
+      <button><img src="./assets/icons/cheese.svg" alt="">脂肪</button>
+      <button><img src="./assets/icons/blueberries.svg" alt="">水果</button>
+      <button><img src="./assets/icons/milk-carton.svg" alt="">饮品</button>
+    </header>
+    <section id="choices" aria-hidden="true"></section>
+    <div id="desk">
+      <img id="placeholder" src="./assets/plates/cream.png" alt="奶油杏餐盘">
+      <canvas width="1200" height="1200" aria-label="早餐摆盘，拖动食物调整位置"></canvas>
+    </div>
+    <div id="edit" role="group" aria-label="编辑食物" hidden>
+      <button id="rotate" aria-label="旋转"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg></button>
+      <button id="remove" aria-label="删除"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button id="done" aria-label="完成"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg></button>
+    </div>
+    <section id="layers" aria-label="图层列表" hidden></section>
+    <div id="size">
+      <button id="layerButton" aria-label="图层" aria-expanded="false" aria-controls="layers"><img src="./assets/icons/hamburger.svg" alt=""></button>
+      <input type="range" min="0" max="100" value="50" aria-label="餐盘大小">
+      <button id="saveButton" aria-label="保存"><img src="./assets/icons/concierge-bell.svg" alt=""></button>
+    </div>
+    <section id="options" hidden></section>
+    <nav aria-label="摆盘工具">
+      <button><img src="./assets/icons/cupboard.svg" alt="">橱柜</button>
+      <button><img src="./assets/icons/shape.svg" alt="">形状</button>
+      <button><img src="./assets/icons/color.svg" alt="">颜色</button>
+      <button><img src="./assets/icons/texture.svg" alt="">纹理</button>
+      <button><img src="./assets/icons/pattern.svg" alt="">图案</button>
+      <button id="mode"><img src="./assets/icons/cutlery-bow.svg" alt=""><span>选餐具</span></button>
+    </nav>
+    <dialog id="exportBox" aria-labelledby="saveTitle">
+      <div class="save-heading"><strong id="saveTitle">保存本地</strong><button id="dismiss" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+      <button data-format="png">保存当前盘子</button>
+      <button data-format="gif">生成旋转GIF</button>
+      <button id="processButton" aria-expanded="false" aria-controls="processOptions">生成过程视频</button>
+      <div id="processOptions" hidden>
+        <button data-format="video">生成视频</button>
+        <button data-format="processGif">生成GIF</button>
+        <button id="cancelProcess">取消</button>
+      </div>
+      <div id="status" role="status"></div>
+      <progress max="100" value="0" hidden></progress>
+      <button id="download" hidden></button>
+    </dialog>
+    <output hidden></output>
+  </main>
+  <script src="./assets/plates/catalog.js"></script>
+  <script src="./export.js"></script>
+  <script src="./script.js"></script>
+</body>
+</html>

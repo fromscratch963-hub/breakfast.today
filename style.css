@@ -1,0 +1,120 @@
+* {box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none}
+[hidden] {display:none!important}
+body {margin:0; background:#fffbf5; color:#272421; font:15px "CEF Fonts CJK","Kaiti SC",KaiTi,"Songti SC",serif}
+main {position:absolute; inset:0; top:0; bottom:0; width:100%; overflow:hidden; --top:0px; --bottom:0px; --bar:11.2vh}
+@supports (padding:env(safe-area-inset-bottom)) {
+  main {--top:env(safe-area-inset-top); --bottom:env(safe-area-inset-bottom)}
+}
+button {background:none; color:inherit; border:none; padding:0; font:inherit; letter-spacing:1px; cursor:pointer; min-height:44px}
+button:active {transform:scale(.94)}
+button[aria-expanded=true],button[aria-pressed=true],#mode {color:#e75c47;font-weight:bold}
+header,nav,section {position:absolute; display:flex; align-items:center; justify-content:center; left:50%; transform:translateX(-50%); z-index:2}
+header {top:0; width:90%; max-width:319px; height:calc(10.5vh + var(--top)); padding:var(--top) 29px 6px; background:white}
+header button,nav button {flex:1}
+button img {display:block; margin:0 auto 5px; width:30px; height:30px; pointer-events:none}
+nav {bottom:0; width:100%; height:calc(var(--bar) + var(--bottom));padding:0 2% var(--bottom) 4%; background:url(./assets/ui/bottom.svg) center top / 100% 100% no-repeat}
+nav img {width:38px;height:38px}
+nav button:last-child {margin-left:8px}
+#desk {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;height:100vw;max-width:52vh;max-height:52vh}
+canvas {width:100%;height:100%;touch-action:none}
+#placeholder {position:absolute;left:15.8%;top:15.8%;width:68.4%;pointer-events:none}
+#size {position:absolute;left:50%;transform:translateX(-50%);width:163px;height:44px;bottom:calc(14vh + var(--bottom));background:url(./assets/ui/size.svg) center 0 / 163px 35px no-repeat}
+input {appearance:none;-webkit-appearance:none;background:transparent;margin:8px -4px;width:171px;height:44px;touch-action:none;cursor:pointer}
+input::-webkit-slider-thumb {-webkit-appearance:none;width:17px;height:17px;border-radius:48% 52% 46% 54%;background:white;border:1px solid #202020}
+section,output {background:white;border:1px solid #d7d2cc;border-radius:16px;box-shadow:0 5px 16px #5533220d}
+section {width:94%;max-width:410px;padding:5px;flex-wrap:wrap}
+#choices {top:calc(10.5vh + var(--top) + 6px)}
+#choices button {width:25%;padding:6px 0}
+#choices b {display:block;font-size:26px;margin-bottom:4px}
+#options {bottom:calc(var(--bar) + var(--bottom) + 4px)}
+section button {padding:0 10px}
+#edit {position:absolute;transform:translate(-50%,-50%);outline:1.5px dashed #d94c38;pointer-events:none;z-index:1}
+#edit.round {border-radius:50%}
+#edit button {position:absolute;left:50%;top:50%;width:40px;height:40px;min-height:0;margin:-20px;display:grid;place-items:center;pointer-events:auto;touch-action:none}
+#edit svg {width:26px;height:26px;padding:4px;background:white;border-radius:50%;box-shadow:0 1px 4px #52281033;stroke:#d94c38;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none;pointer-events:none}
+#edit #rotate {top:-18px;cursor:grab}
+#edit #remove {left:100%}
+#edit #done {top:100%}
+#edit #done svg {background:#dc503c;stroke:white}
+output {position:absolute;top:26%;left:50%;transform:translateX(-50%);padding:10px 14px;white-space:nowrap;z-index:4;pointer-events:none}
+@media(max-height:720px){main{--bar:74px}header{height:calc(74px + var(--top))}#choices{top:calc(78px + var(--top))}#size{bottom:calc(82px + var(--bottom))}}
+@media(max-width:360px) {
+  nav {padding-left:1%;padding-right:1%}
+  nav button:last-child {margin-left:0}
+  button {letter-spacing:0}
+}
+
+@font-face {
+  font-family:"CEF Fonts CJK";
+  src:url(./assets/ui/cef-cjk.woff2) format("woff2");
+  font-display:swap;
+}
+main {touch-action:none}
+header, #choices {
+  width:100%;max-width:none;top:0;
+  height:calc(96px + var(--top));
+  padding:var(--top) 0 6px;
+  background:white;
+  border:0;border-radius:0;box-shadow:none;
+  transform:translate(-50%,0);
+  transition:transform .21s ease-out .18s,visibility 0s .18s;
+}
+header::after,#choices::after {
+  content:"";position:absolute;bottom:-2px;left:0;width:100%;height:5px;
+  background:url(./assets/ui/bottom.svg) center top / 100% 104px no-repeat;
+  transform:scaleY(-1);
+}
+header button {flex:0 1 52px;font-size:15px}
+header img {width:27px;height:27px;margin-bottom:3px}
+.food-open header,#choices[aria-hidden=true] {
+  visibility:hidden;pointer-events:none;
+  transform:translate(-50%,-105%);
+  transition:transform .18s ease-in,visibility 0s .18s;
+}
+#choices {flex-wrap:nowrap;padding-left:5px;padding-right:5px}
+#choices button {flex:0 1 54px;min-width:0;width:auto;padding:0}
+#choices b {font:normal 26px sans-serif;margin:0}
+#choices .back {font:28px sans-serif;flex-basis:36px}
+input:focus {outline:none;box-shadow:none}
+input:focus-visible::-webkit-slider-thumb {border-color:#a44e39}
+.pattern {width:54px;display:flex;align-items:center;justify-content:center}
+.pattern::before {content:"";width:24px;height:24px;border-radius:50%;background:#f9d9a6;border:2px solid white;box-shadow:0 0 0 1px #cfb58f}
+.pattern-1::before {border-style:dotted;border-color:#865338}
+.pattern-2::before {border:4px double #865338}
+.plate.pattern-3::before {border-color:#f9d9a6}
+.tool::before {border-radius:6px;background-color:#bc885e}
+.tool.pattern-1::before {background:repeating-linear-gradient(#bc885e 0 5px,white 5px 7px);border:0}
+.tool.pattern-2::before {background:#bc885e radial-gradient(white 1.5px,transparent 2px) 0 0/8px 8px;border:0}
+.pattern[aria-pressed=true] {background:#fff0e9;border-radius:12px}
+#choices img {width:34px;max-width:100%;height:34px;object-fit:contain;margin:0 auto}
+
+/* 滑杆两侧的工具和图层 */
+#size {width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 1.5%;background-position:center calc(50% - 12.5px);bottom:calc(var(--bar) + var(--bottom) + 16px)}
+#size input {margin:0}
+#size button {width:44px}
+#size img {width:36px;height:36px;margin:auto}
+#saveButton img {width:40px;height:40px}
+#layers {left:2%;bottom:calc(var(--bar) + var(--bottom) + 64px);transform:none;width:132px;max-height:min(44vh,390px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:block;padding:6px 0;border:0;border-radius:11px;background:rgba(55,54,52,.46);box-shadow:none}
+.layer-row {display:grid;grid-template-columns:40px 52px 40px;height:60px;align-items:center}
+.layer-row button {padding:0;color:white;display:grid;place-items:center;height:100%}
+.layer-row svg {width:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.layer-row img,.layer-row canvas {width:90%;height:90%;object-fit:contain}
+.layer-thumb {display:grid;place-items:center;height:52px;background:#ffffff65;border-radius:7px;font:32px sans-serif;overflow:hidden}
+.layer-row.muted .layer-thumb {opacity:.4}
+.layer-row.dragging {background:#ffffff47}
+.grip {touch-action:none;cursor:grab}
+.grip::after {content:'';width:16px;height:24px;background:radial-gradient(circle,white 1.8px,transparent 2px) 0 0/8px 8px}
+.layer-base {grid-column:2;background:none}
+#exportBox {font:inherit;color:inherit;background:white;border:1px solid #ccc;border-radius:16px;padding:16px 18px 20px;width:min(90vw,370px);max-height:90dvh;overflow:auto;touch-action:pan-y}
+#exportBox::backdrop {background:#241d183d}
+.save-heading {display:flex;justify-content:space-between;align-items:center;font-size:21px}
+#dismiss {display:grid;place-items:center;min-height:0;width:26px;height:26px;outline:none;color:white;background:black;border-radius:50%;letter-spacing:0}
+#dismiss:focus-visible {box-shadow:inset 0 0 0 2px #666}
+#exportBox>button {display:grid;place-items:center;line-height:1;padding-bottom:4px;margin:13px auto 0;width:100%;background:#eee;border:1px solid #ccc;border-radius:30px;font-size:17px}
+#exportBox #download {width:auto;padding:0 24px 4px;background:#171717;color:white;border:none}
+#status:not(:empty) {margin-top:14px;line-height:1.5}
+progress {width:100%;height:10px;accent-color:#e75c47}
+nav button:nth-child(n+2):nth-child(-n+5) img {transform:scale(.84)}
+#processOptions {display:grid;grid-template-columns:1fr 1fr .72fr;gap:7px;margin-top:12px}
+#processOptions button {border-radius:24px;background:#191919;color:white;letter-spacing:0;padding-bottom:4px}
+#processOptions #cancelProcess {background:#eee;color:inherit}
