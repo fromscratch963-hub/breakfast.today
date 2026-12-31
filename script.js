@@ -104,10 +104,10 @@ for (const [name, path] of Object.entries({
   foodImages.set(name, picture);
 }
 const settings = [
-  [plateStyles.map(p => p.name), ['圆盘','椭圆','圆角方盘','深圆盘','花边盘'], plateStyles.map(p => p.name), ['白圈','点点','双线','素面'], ['无图案','小花','星星','爱心']],
+  [plateStyles.map(p => p.name), ['圆盘','椭圆','圆角方盘','深圆盘','花边盘'], plateStyles.map(p => p.name), textureNames, ['无图案','小花','星星','爱心']],
   [['叉勺','筷子','双勺','不放餐具'], ['叉勺','筷子','双勺'], ['木棕','海蓝','朱红','墨黑'], ['光面','木纹'], ['素面','条纹','圆点']]
 ];
-const plate = [0,0,0,0,0];
+const plate = [0,0,0,1,0];
 const tools = [3,0,0,0,0];
 const sizes = [50,50];
 let plateCache;
@@ -132,10 +132,11 @@ function plateOption(group, i, label) {
   } else {
     const color=plateStyles[plate[2]].color;
     c.translate(96,96);
-    if (i===1) c.scale(1,.72);
+    if (i===1) c.scale(1,ovalRatio);
     c.drawImage(makeCrayonPlate(color,i,true),-96,-96);
     c.scale(.246,.246);
     drawTexture(c,315,i,plate[3]);
+    drawMotif(c,63,plate[4]);
     drawBasin(c,315,i);
   }
   option.appendChild(sample);
@@ -262,40 +263,6 @@ function drawBasin(ctx, r, shape=plate[1]) {
   ctx.restore();
 }
 // 盘底只缓存蜡笔笔触。纹理和单体图案均独立叠画，不填充背景。
-function drawTexture(ctx,r,shape,texture,ink='white',preview=false) {
-  if (texture===3) return;
-  ctx.save();
-  ctx.scale(r/315,r/315);
-  ctx.lineCap='round';
-  ctx.strokeStyle=ink;
-  ctx.fillStyle=ink;
-  const dots=texture===1;
-  const count=dots ? (preview?15:78) : 480;
-  function ring(radius) {
-    ctx.beginPath();
-    for (let i=0;i<count;i++) {
-      const a=i*2*Math.PI/count;
-      const x=Math.cos(a), y=Math.sin(a);
-      const edge=shape===4 ? scallop(a) : shape===2 ? 1/Math.pow(x**6+y**6,1/6) : 1;
-      const d=(radius+3*Math.sin(3*a+.3)+1.8*Math.sin(5*a-1)+1.2*Math.cos(9*a)+Math.sin(17*a)+.65*Math.sin(103*a))*edge;
-      const px=d*x-3, py=d*y*1.011+3;
-      if (dots) {
-        ctx.beginPath();
-        ctx.arc(px,py,preview?19:5.5,0,Math.PI*2);
-        ctx.fill();
-      } else ctx.lineTo(px,py);
-    }
-    if (!dots) {
-      ctx.closePath();
-      ctx.lineWidth=preview?16:6.3;
-      ctx.stroke();
-    }
-  }
-  ring(286);
-  if (texture===2) ring(preview?218:266);
-  ctx.restore();
-}
-
 function drawMotif(ctx,r,index) {
   if (!index) return;
   ctx.save();
@@ -329,12 +296,12 @@ function drawMotif(ctx,r,index) {
 
 function drawPlate(ctx, r, color) {
   ctx.save();
-  if (plate[1]===1) ctx.scale(1,.78);
+  if (plate[1]===1) ctx.scale(1,ovalRatio);
   const d=r*720/315;
   ctx.drawImage(plateArtwork(color,plate[1]),-d/2,-d/2,d,d);
-  drawBasin(ctx,r);
   drawTexture(ctx,r,plate[1],plate[3]);
   drawMotif(ctx,r*.2,plate[4]);
+  drawBasin(ctx,r);
   ctx.restore();
 }
 function drawTools(r) {
@@ -446,6 +413,11 @@ function menu(button, panel, labels, active, action, food, group) {
     panel.hidden=false;
   }
   $('#size').hidden=!food;
+  if (!food) {
+    const isTexture=!mode && group===3;
+    panel.classList.toggle('texture-panel',isTexture);
+    if (isTexture) return texturePanel(panel);
+  }
   labels.forEach((label,i)=>{
     const visual=!mode && (group===1 || group===2 || (group===0 && i<plateStyles.length));
     const option=visual ? plateOption(group,i,label) : document.createElement('button');
@@ -459,14 +431,14 @@ function menu(button, panel, labels, active, action, food, group) {
       } else if (!picture.naturalWidth) option.disabled = true;
       option.setAttribute('aria-label',label);
       option.appendChild(icon);
-    } else if (!mode && (group===3 || group===4)) {
+    } else if (!mode && group===4) {
       option.className='plate-option';
       option.setAttribute('aria-label',label);
       const icon=document.createElement('canvas');
       icon.width=icon.height=144;
       const c=icon.getContext('2d');
       c.translate(72,72);
-      if ((group===3 && i===3) || (group===4 && i===0)) {
+      if (i===0) {
         c.strokeStyle='#9b9188';
         c.lineWidth=5;
         c.beginPath();
@@ -474,9 +446,6 @@ function menu(button, panel, labels, active, action, food, group) {
         c.moveTo(-28,28);
         c.lineTo(28,-28);
         c.stroke();
-      } else if (group===3) {
-        if (plate[1]===1) c.scale(1,.78);
-        drawTexture(c,51,plate[1],i,'#684e3a',true);
       } else drawMotif(c,48,i);
       option.appendChild(icon);
     } else if (button.textContent.trim()==='图案') {
@@ -516,10 +485,13 @@ document.querySelectorAll('nav button').forEach((button,index)=>{
     const count=labels.length;
     if (!index) labels.push('清空食物','保存图片');
     menu(button,$('#options'),labels,state[index],i=>{
-      if (i===count) {items=[];return;}
+      if (i===count) {clearFood();return;}
       if (i>count) {openExport();return;}
       state[index]=i;
-      if (!mode && index===0) plate.splice(0,5,i,0,i,0,0);
+      if (!mode && index===0) {
+        plate.splice(0,5,i,0,i,1,0);
+        textureInk=0;
+      }
       if (!mode && index===2) plate[0]=i;
       if (mode && index===0 && i!==3) tools[1]=i;
       if (mode && index===1) tools[0]=i;
@@ -679,6 +651,14 @@ function renderLayers() {
   layers.append(base);
   layers.scrollTop=scroll;
 }
+function clearFood() {
+  drag=null;
+  items=[];
+  closeMenus();
+  layers.replaceChildren();
+  select(null);
+}
+$('#clearButton').addEventListener('click',clearFood);
 $('#layerButton').onclick=()=>{
   const opening=layers.hidden;
   closeMenus();

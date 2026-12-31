@@ -89,7 +89,12 @@ input:focus-visible::-webkit-slider-thumb {border-color:#a44e39}
 
 /* 滑杆两侧的工具和图层 */
 #size {width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 1.5%;background-position:center calc(50% - 12.5px);bottom:calc(var(--bar) + var(--bottom) + 16px)}
-#size input {margin:0}
+#size input {position:absolute;left:50%;transform:translateX(-50%);margin:0}
+#size #clearButton {position:absolute;left:calc(1.5% + 44px)}
+@media (max-width:370px) {
+  #size {background-size:calc(100% - 208px) 35px}
+  #size input {width:calc(100% - 200px)}
+}
 #size button {width:44px}
 #size img {width:36px;height:36px;margin:auto}
 #saveButton img {width:40px;height:40px}
@@ -148,3 +153,9 @@ nav button:nth-child(n+2):nth-child(-n+5) img {transform:scale(.84)}
 #options.palette canvas {width:44px;height:44px}
 #options.palette button:not(.plate-option) {grid-column:span 3}
 #options:not(.palette) .plate-option {width:18%;max-width:64px;margin:2px}
+#options.texture-panel {display:block;padding:6px}
+.texture-panel > div {display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+.texture-panel > div + div {border-top:1px solid #e8e2da;margin-top:5px;padding-top:5px}
+.texture-panel button {padding:2px;display:grid;place-items:center;border-radius:12px}
+.texture-panel canvas {width:100%;max-width:44px;height:auto}
+.texture-panel button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px #e75c47}
