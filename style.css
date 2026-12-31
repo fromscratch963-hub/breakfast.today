@@ -2,6 +2,8 @@
 [hidden] {display:none!important}
 body {margin:0; background:#fffbf5; color:#272421; font:15px "CEF Fonts CJK","Kaiti SC",KaiTi,"Songti SC",serif}
 main {position:absolute; inset:0; top:0; bottom:0; width:100%; overflow:hidden; --top:0px; --bottom:0px; --bar:11.2vh}
+main.web-layout {max-width:834px;left:0;right:0;margin:0 auto}
+main.web-layout #desk {width:min(100vw,834px);height:min(100vw,834px)}
 @supports (padding:env(safe-area-inset-bottom)) {
   main {--top:env(safe-area-inset-top); --bottom:env(safe-area-inset-bottom)}
 }
@@ -98,8 +100,10 @@ input:focus-visible::-webkit-slider-thumb {border-color:#a44e39}
 #size button {width:44px}
 #size img {width:36px;height:36px;margin:auto}
 #saveButton img {width:40px;height:40px}
-#layers {left:2%;bottom:calc(var(--bar) + var(--bottom) + 64px);transform:none;width:132px;max-height:min(44vh,390px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;display:block;padding:6px 0;border:0;border-radius:11px;background:rgba(55,54,52,.46);box-shadow:none}
-.layer-row {display:grid;grid-template-columns:40px 52px 40px;height:60px;align-items:center}
+#layers {left:2%;bottom:calc(var(--bar) + var(--bottom) + 64px);transform:none;width:148px;max-height:min(44vh,390px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;display:block;padding:6px 12px 6px 0;border:0;border-radius:11px;background:rgba(55,54,52,.46);box-shadow:none}
+#layers::-webkit-scrollbar {width:8px}
+#layers::-webkit-scrollbar-thumb {background:#ffffff99;border-radius:8px}
+.layer-row {display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);height:60px;align-items:center}
 .layer-row button {padding:0;color:white;display:grid;place-items:center;height:100%}
 .layer-row svg {width:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .layer-row img,.layer-row canvas {width:90%;height:90%;object-fit:contain}
@@ -151,7 +155,6 @@ nav button:nth-child(n+2):nth-child(-n+5) img {transform:scale(.84)}
 }
 #options.palette .plate-option {width:100%;height:52px;margin:0;border-radius:14px}
 #options.palette canvas {width:44px;height:44px}
-#options.palette button:not(.plate-option) {grid-column:span 3}
 #options:not(.palette) .plate-option {width:18%;max-width:64px;margin:2px}
 #options.texture-panel {display:block;padding:6px}
 .texture-panel > div {display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
@@ -159,3 +162,21 @@ nav button:nth-child(n+2):nth-child(-n+5) img {transform:scale(.84)}
 .texture-panel button {padding:2px;display:grid;place-items:center;border-radius:12px}
 .texture-panel canvas {width:100%;max-width:44px;height:auto}
 .texture-panel button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px #e75c47}
+
+/* 将底栏的纸边旋转到网页两侧，白色部分朝外。 */
+main.web-layout::before, main.web-layout::after {
+  content:"";
+  position:absolute;
+  top:0;
+  width:100vh;
+  height:4px;
+  background:url(./assets/ui/bottom.svg) left top / 100% 104px no-repeat;
+  pointer-events:none;
+  z-index:10;
+}
+main.web-layout::before {left:4px;transform-origin:top left;transform:rotate(90deg)}
+main.web-layout::after {right:4px;transform-origin:top right;transform:rotate(-90deg)}
+
+#options.palette.cupboard {grid-template-columns:repeat(3,minmax(0,1fr))}
+#options.palette.cupboard .plate-option {height:88px}
+#options.palette.cupboard canvas {width:86px;height:86px}

@@ -45,7 +45,7 @@ function positionEdit() {
   const width = round ? w : w*a+h*b;
   const height = round ? w : h*a+w*b;
   edit.classList.toggle('round',round);
-  edit.style.left = rect.left+rect.width/2+(x*c-y*s)*radius()*scale+'px';
+  edit.style.left = 'calc(50% + '+((x*c-y*s)*radius()*scale)+'px)';
   edit.style.top = rect.top+rect.height/2+(x*s+y*c)*radius()*scale+'px';
   edit.style.width = Math.max(62,width*scale+8)+'px';
   edit.style.height = Math.max(62,height*scale+8)+'px';
@@ -103,8 +103,28 @@ for (const [name, path] of Object.entries({
   picture.src = './assets/foods/' + path + foodVersion;
   foodImages.set(name, picture);
 }
+const presets = [
+  {name:'奶油杏单圈',shape:0,color:0,texture:1,ink:0,motif:0,angle:0},
+  {name:'海盐蓝格纹',shape:0,color:1,texture:5,ink:textureInks.length,motif:0,angle:-17},
+  {name:'燕麦白雾蓝橘泼墨',shape:1,color:11,texture:4,ink:3,motif:0,angle:-17},
+  {name:'燕麦白花边蝴蝶结',shape:4,color:11,texture:0,ink:0,motif:6,angle:22},
+  {name:'拿铁棕边缘格纹樱桃',shape:0,color:10,texture:6,ink:textureInks.length,motif:7,angle:-34},
+  {name:'抹茶绿奶牛猫',shape:1,color:6,texture:0,ink:0,motif:8,angle:10}
+];
+function currentPreset() {
+  return presets.findIndex(p=>p.shape===plate[1] && p.color===plate[2] &&
+    p.texture===plate[3] && p.motif===plate[4] &&
+    (!p.texture || p.ink===(p.texture===4 ? splashInk : textureInk)));
+}
+function applyPreset(i) {
+  const p=presets[i];
+  plate.splice(0,5,i,p.shape,p.color,p.texture,p.motif);
+  textureInk=p.texture===4 ? 0 : p.ink;
+  if (p.texture===4) splashInk=p.ink;
+  plateAngle=p.angle*Math.PI/180;
+}
 const settings = [
-  [plateStyles.map(p => p.name), ['圆盘','椭圆','圆角方盘','深圆盘','花边盘'], plateStyles.map(p => p.name), textureNames, ['无图案','小花','星星','爱心']],
+  [presets.map(p => p.name), ['圆盘','椭圆','圆角方盘',null,'花边盘'], plateStyles.map(p => p.name), textureNames, ['无图案','小花','星星','爱心','藤蔓番茄','四只燕子','五个蝴蝶结','双樱桃','奶牛猫']],
   [['叉勺','筷子','双勺','不放餐具'], ['叉勺','筷子','双勺'], ['木棕','海蓝','朱红','墨黑'], ['光面','木纹'], ['素面','条纹','圆点']]
 ];
 const plate = [0,0,0,1,0];
@@ -125,7 +145,24 @@ function plateOption(group, i, label) {
   const sample=document.createElement('canvas');
   sample.width=sample.height=192;
   const c=sample.getContext('2d');
-  if (group===2 || group===0) {
+  if (group===0) {
+    const p=presets[i];
+    if (!p.preview) {
+      const theme=plateStyles[p.color];
+      c.translate(96,96);
+      c.rotate(p.angle*Math.PI/180);
+      if (p.shape===1) c.scale(1,ovalRatio);
+      c.drawImage(makeCrayonPlate(theme.color,p.shape,true),-96,-96);
+      c.scale(192/720,192/720);
+      if (p.texture) {
+        const colors=inkOptions(p.texture,p.color)[p.ink].slice(1);
+        paintTexture(c,p.shape,p.texture,colors,false,p.ink);
+      }
+      drawMotif(c,315,p.motif,p.shape);
+      drawBasin(c,315,p.shape,p.color);
+      p.preview=sample;
+    } else c.drawImage(p.preview,0,0);
+  } else if (group===2) {
     const color=plateStyles[i].color;
     if (!swatches.has(color)) swatches.set(color,makeCrayonPlate(color,0,true));
     c.drawImage(swatches.get(color),0,0);
@@ -136,7 +173,7 @@ function plateOption(group, i, label) {
     c.drawImage(makeCrayonPlate(color,i,true),-96,-96);
     c.scale(.246,.246);
     drawTexture(c,315,i,plate[3]);
-    drawMotif(c,63,plate[4]);
+    drawMotif(c,315,plate[4],i);
     drawBasin(c,315,i);
   }
   option.appendChild(sample);
@@ -152,7 +189,7 @@ function toast(message) {
 }
 function radius() { return 250 + sizes[0]*1.8; }
 // 沿盘壁叠画长短不一的弧线。固定笔迹，转动或缩放时不闪动。
-function drawBasin(ctx, r, shape=plate[1]) {
+function drawBasin(ctx, r, shape=plate[1], colorIndex=plate[2]) {
   // 椭圆沿用盘面变换。方盘沿圆角轮廓投射每个折返点。
   function strokePoint(x,y) {
     if (shape===4) {
@@ -167,7 +204,7 @@ function drawBasin(ctx, r, shape=plate[1]) {
     const scale = Math.hypot(x,y) / Math.pow(x**6+y**6,1/6);
     ctx.lineTo(x*scale,y*scale);
   }
-  const shadow = plateStyles[plate[2]].shadow;
+  const shadow = plateStyles[colorIndex].shadow;
   ctx.save();
   ctx.scale(r/315, r/315);
   ctx.setLineDash([]);
@@ -263,44 +300,13 @@ function drawBasin(ctx, r, shape=plate[1]) {
   ctx.restore();
 }
 // 盘底只缓存蜡笔笔触。纹理和单体图案均独立叠画，不填充背景。
-function drawMotif(ctx,r,index) {
-  if (!index) return;
-  ctx.save();
-  ctx.scale(r/100,r/100);
-  ctx.fillStyle='#e36e59';
-  ctx.beginPath();
-  if (index===1) {
-    for (let i=0;i<6;i++) {
-      ctx.rotate(Math.PI/3);
-      ctx.beginPath();
-      ctx.ellipse(0,-49,29,44,.08,0,Math.PI*2);
-      ctx.fill();
-    }
-    ctx.fillStyle='#ffdd83';
-    ctx.beginPath();
-    ctx.arc(0,0,28,0,Math.PI*2);
-  } else if (index===2) {
-    ctx.fillStyle='#e79c38';
-    for (let i=0;i<10;i++) {
-      const a=i*Math.PI/5-1.7, d=i%2?46:98;
-      ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
-    }
-  } else {
-    ctx.moveTo(0,85);
-    ctx.bezierCurveTo(-183,-38,-40,-125,0,-44);
-    ctx.bezierCurveTo(55,-132,169,-31,0,85);
-  }
-  ctx.fill();
-  ctx.restore();
-}
-
 function drawPlate(ctx, r, color) {
   ctx.save();
   if (plate[1]===1) ctx.scale(1,ovalRatio);
   const d=r*720/315;
   ctx.drawImage(plateArtwork(color,plate[1]),-d/2,-d/2,d,d);
   drawTexture(ctx,r,plate[1],plate[3]);
-  drawMotif(ctx,r*.2,plate[4]);
+  drawMotif(ctx,r,plate[4],plate[1]);
   drawBasin(ctx,r);
   ctx.restore();
 }
@@ -390,6 +396,15 @@ function select(item) {
   $('#edit').hidden=!item;
   draw();
 }
+function layoutFoodChoices(panel,count) {
+  // 左右内边距各 5px，返回键 36px，每个食物至少保留 44px 点击宽度。
+  panel.classList.toggle('two-rows',panel.clientWidth < 10+36+44*count);
+}
+new ResizeObserver(()=>{
+  const panel=$('#choices');
+  if (panel.children.length) layoutFoodChoices(panel,panel.children.length-1);
+}).observe($('#choices'));
+
 function menu(button, panel, labels, active, action, food, group) {
   const open=button.getAttribute('aria-expanded')==='true';
   closeMenus();select(null);
@@ -399,7 +414,7 @@ function menu(button, panel, labels, active, action, food, group) {
   if (food) {
     $('main').classList.add('food-open');
     $('header').setAttribute('aria-hidden','true');
-    panel.classList.toggle('two-rows', labels.length > 8);
+    layoutFoodChoices(panel,labels.length);
     panel.style.setProperty('--food-columns', Math.ceil(labels.length / 2));
     panel.setAttribute('aria-hidden','false');
     const back=document.createElement('button');
@@ -409,6 +424,7 @@ function menu(button, panel, labels, active, action, food, group) {
     back.addEventListener('click',closeMenus);
     panel.appendChild(back);
   } else {
+    panel.classList.toggle('cupboard', !mode && group===0);
     panel.classList.toggle('palette', !mode && (group===2 || group===0));
     panel.hidden=false;
   }
@@ -419,7 +435,8 @@ function menu(button, panel, labels, active, action, food, group) {
     if (isTexture) return texturePanel(panel);
   }
   labels.forEach((label,i)=>{
-    const visual=!mode && (group===1 || group===2 || (group===0 && i<plateStyles.length));
+    if (label===null) return; // 保留花边盘的绘制编号 4
+    const visual=!mode && (group===1 || group===2 || group===0);
     const option=visual ? plateOption(group,i,label) : document.createElement('button');
     if (food) {
       const picture = foodImages.get(label);
@@ -446,7 +463,7 @@ function menu(button, panel, labels, active, action, food, group) {
         c.moveTo(-28,28);
         c.lineTo(28,-28);
         c.stroke();
-      } else drawMotif(c,48,i);
+      } else drawMotif(c,60,i,0,true);
       option.appendChild(icon);
     } else if (button.textContent.trim()==='图案') {
       option.className='pattern '+(mode?'tool':'plate')+' pattern-'+i;
@@ -458,7 +475,9 @@ function menu(button, panel, labels, active, action, food, group) {
       action(i);
       draw();
     });
-    panel.appendChild(option);
+    // 只改变色卡顺序，保留预设引用的颜色编号。
+    if (!food && !mode && group===2 && plateStyles[i].key==='milk') panel.prepend(option);
+    else panel.appendChild(option);
   });
 }
 document.querySelectorAll('header button').forEach((button,index)=>{
@@ -481,18 +500,11 @@ document.querySelectorAll('nav button').forEach((button,index)=>{
       select(null);return;
     }
     const state=mode?tools:plate;
-    const labels=settings[mode][index].slice();
-    const count=labels.length;
-    if (!index) labels.push('清空食物','保存图片');
-    menu(button,$('#options'),labels,state[index],i=>{
-      if (i===count) {clearFood();return;}
-      if (i>count) {openExport();return;}
-      state[index]=i;
-      if (!mode && index===0) {
-        plate.splice(0,5,i,0,i,1,0);
-        textureInk=0;
-      }
-      if (!mode && index===2) plate[0]=i;
+    const labels=settings[mode][index];
+    const cupboard=!mode && index===0;
+    menu(button,$('#options'),labels,cupboard ? currentPreset() : state[index],i=>{
+      if (cupboard) applyPreset(i);
+      else state[index]=i;
       if (mode && index===0 && i!==3) tools[1]=i;
       if (mode && index===1) tools[0]=i;
       if (mode && index>1 && tools[0]===3) tools[0]=tools[1];
@@ -520,6 +532,12 @@ function localPoint(x,y) {
   return [x*c+y*s,y*c-x*s];
 }
 const desk=$('main');
+const desktopViewport=window.matchMedia('(min-width: 1024px)');
+function syncDesktopLayout() {
+  desk.classList.toggle('web-layout',!api || desktopViewport.matches);
+}
+syncDesktopLayout();
+desktopViewport.addListener(syncDesktopLayout);
 desk.addEventListener('pointerdown',e=>{
   if (exportBox.open || drag || e.button!==0 || e.target.closest('header,nav,section,#size')) return;
   const handle = e.target.closest('#edit button');
@@ -669,7 +687,34 @@ $('#layerButton').onclick=()=>{
     renderLayers();
   }
 };
-$('#saveButton').onclick=openExport;
+// 单次敲击的金属共振，短促的锤击声先消退。
+let bellContext;
+async function ringBell() {
+  const AudioEngine=window.AudioContext || window.webkitAudioContext;
+  if (!AudioEngine) return;
+  if (!bellContext || bellContext.state==='closed') bellContext=new AudioEngine();
+  const audio=bellContext;
+  if (audio.state!=='running') await audio.resume();
+  const start=audio.currentTime;
+  for (const [hz,level,seconds] of [
+    [1260,.14,.95], [1265,.055,.72], [2835,.045,.39], [4630,.022,.16], [640,.055,.045]
+  ]) {
+    const tone=audio.createOscillator();
+    const gain=audio.createGain();
+    tone.frequency.value=hz;
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(level,start+.003);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+seconds);
+    tone.connect(gain);
+    gain.connect(audio.destination);
+    tone.start(start);
+    tone.stop(start+seconds);
+  }
+}
+$('#saveButton').onclick=()=>{
+  ringBell().catch(()=>{}); // 静音或音频不可用时仍可保存。
+  openExport();
+};
 const exportBox=$('#exportBox');
 const statusText=$('#status'), progress=$('progress'), download=$('#download');
 let exportJob=0;

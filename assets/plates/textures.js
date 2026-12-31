@@ -8,12 +8,12 @@ const textureInks=[
 // 参考图顺序。每组分别控制主滴数量、半径上限、细点数量和连滴概率。
 const splashes=[
   ['奶白墨黑','#292523','#494442'],
-  ['黑樱粉','#191716','#edb9c5'],
-  ['香芋鼠尾草','#a1ad91','#944c91'],
-  ['雾蓝橘','#c2d5ec','#ee7926'],
-  ['樱桃粉','#efb6b2','#c72d32'],
-  ['奶黄藏蓝','#f3d183','#15243d'],
-  ['芥黄松绿','#e9a638','#265638']
+  ['黑樱粉','#191716','#e9bdc7'],
+  ['香芋鼠尾草','#a1ab93','#8f518c'],
+  ['雾蓝橘','#c5d5e9','#e07b34'],
+  ['樱桃粉','#ebbab6','#bc383c'],
+  ['奶黄藏蓝','#ebce8b','#18253a'],
+  ['芥黄松绿','#dda344','#295339']
 ];
 const splashStyles=[
   [720,8,920,.26], [650,11.5,420,.29], [300,19,92,.38],
@@ -93,13 +93,13 @@ function splashDrops(c,index,small) {
 }
 let textureInk=0, splashInk=0, textureCache;
 const matchingTypes=[3,5,6,7,8];
-function inkOptions(type) {
+function inkOptions(type,colorIndex=plate[2]) {
   if (type===4) return splashes;
   if (!matchingTypes.includes(type)) return textureInks;
-  const theme=plateStyles[plate[2]];
+  const theme=plateStyles[colorIndex];
   return [...textureInks,[theme.name+'同色系',theme.line || '#e9a450']];
 }
-function paintTexture(c,shape,type,colors,small) {
+function paintTexture(c,shape,type,colors,small,splashIndex=splashInk) {
   let seed=1747;
   function rand() {
     seed=seed*16807%2147483647;
@@ -172,7 +172,7 @@ function paintTexture(c,shape,type,colors,small) {
         dab((j+(i%2)*.5)*step,i*step*.88,step*(.132+rand()*.036),colors[0]);
       }
     } else if (type===4) {
-      splashDrops(c,small ? 1 : splashInk,small);
+      splashDrops(c,small ? 1 : splashIndex,small);
     } else if (type===7 || type===8) {
       // 沿斜线法向测量外沿。末笔穿过角部，前一笔仍与内沿相交。
       let low=Infinity, high=-Infinity;
