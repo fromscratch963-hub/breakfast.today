@@ -3,14 +3,14 @@ const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 const api = window.xhs && window.xhs.miniTool;
 const foods = [
-  ['面包','可颂','贝果','欧包','煎饼果子','饺子','锅贴','华夫饼','小笼包','山药段','玉米'],
+  ['面包','可颂','贝果','欧包','华夫饼','玉米','煎饼果子','油条','饺子','锅贴','小笼包','山药段'],
   ['煎蛋','白煮鸡蛋','培根','香肠'],
-  ['牛油果','培根'],
-  ['蓝莓','猕猴桃','牛油果','树莓','草莓','圣女果']
+  ['牛油果','培根','坚果'],
+  ['蓝莓','猕猴桃','牛油果','树莓','草莓','圣女果','香蕉']
 ];
 const foodSizes = {
   面包:500, 可颂:410, 贝果:380, 欧包:480, 煎饼果子:530, 饺子:215, 锅贴:240,
-  华夫饼:420, 小笼包:210, 山药段:285, 玉米:245,
+  华夫饼:420, 小笼包:210, 山药段:285, 玉米:245, 油条:520, 坚果:168, 香蕉:460,
   煎蛋:390, 白煮鸡蛋:189, 培根:390, 香肠:410, 牛油果:271,
   蓝莓:155, 猕猴桃:315, 树莓:190, 草莓:135, 圣女果:101
 };
@@ -72,11 +72,15 @@ function containsFood(item,x,y) {
   return roundFoods.has(item.name) ? u*u+v*v<=1 : Math.abs(u)<=1 && Math.abs(v)<=1;
 }
 
+const foodAngles = { 煎饼果子: -Math.PI / 6 };
 const foodImages = new Map();
 // 网页图片沿用入口脚本的版本号，离线小工具使用原始路径。
 const foodVersion = !api && location.protocol.startsWith('http')
   ? new URL(document.currentScript.src).search : '';
 for (const [name, path] of Object.entries({
+  '油条': 'staples/youtiao.png',
+  '坚果': 'fats/mixed-nuts.png',
+  '香蕉': 'fruits/banana.png',
   '面包': 'staples/toast.png',
   '可颂': 'staples/croissant.png',
   '贝果': 'staples/bagel.png',
@@ -442,6 +446,7 @@ function menu(button, panel, labels, active, action, food, group) {
       const picture = foodImages.get(label);
       const icon = picture.cloneNode();
       icon.alt = '';
+      if (foodAngles[label]) icon.style.transform = 'rotate(' + foodAngles[label] + 'rad)';
       if (!picture.complete) {
         option.disabled = true;
         picture.addEventListener('load', () => { option.disabled = false; }, {once:true});
@@ -484,7 +489,7 @@ document.querySelectorAll('header button').forEach((button,index)=>{
   button.addEventListener('click',()=>menu(button,$('#choices'),foods[index],-1,i=>{
     const n=items.length;
     // 抵消当前盘面旋转，让新食物以选择区的朝向出现。
-    const item={name:foods[index][i],x:n ? 0.5*Math.cos(n*2.4):0,y:n ? 0.5*Math.sin(n*2.4):0,angle:-plateAngle};
+    const item={name:foods[index][i],x:n ? 0.5*Math.cos(n*2.4):0,y:n ? 0.5*Math.sin(n*2.4):0,angle:(foodAngles[foods[index][i]] || 0) - plateAngle};
     items.push(item);select(item);
   },true));
 });
