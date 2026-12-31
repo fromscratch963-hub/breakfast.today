@@ -3,29 +3,34 @@ const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 const api = window.xhs && window.xhs.miniTool;
 const foods = [
-  '🍞面包 🥐可颂 🥯贝果 🥪三明治 🍙饭团 🥞煎饼 🧇华夫饼 🌽玉米',
-  '🍳煎蛋 🥚水煮蛋 🥓培根 🌭香肠 🥣酸奶',
-  '🧀芝士 🥑牛油果 🧈黄油 🥜花生',
-  '🍓草莓 🍌香蕉 🍎苹果 🫐蓝莓 🍊橙子 🍇葡萄 🍅番茄',
-  '☕咖啡 🍵茶 🧃果汁 🥛牛奶 🥛豆浆'
+  ['面包','可颂','贝果','欧包','煎饼果子','饺子','锅贴','华夫饼','小笼包','山药段','玉米'],
+  ['煎蛋','白煮鸡蛋','培根','香肠'],
+  ['牛油果','培根'],
+  ['蓝莓','猕猴桃','牛油果','树莓','草莓','圣女果']
 ];
-// 固定的画布尺寸，独立于餐盘半径。最小圆盘直径为 500。
 const foodSizes = {
-  '🍞':500,'🥐':410,'🥯':380,'🥪':460,'🍙':320,'🥞':430,'🧇':420,'🌽':490,
-  '🍳':390,'🥚':205,'🥓':390,'🌭':410,'🥣':340,
-  '🧀':235,'🥑':320,'🧈':175,'🥜':90,
-  '🍓':135,'🍌':480,'🍎':275,'🫐':95,'🍊':260,'🍇':310,'🍅':245,
-  '☕':340,'🍵':305,'🧃':300,'🥛':290
+  面包:500, 可颂:410, 贝果:380, 欧包:480, 煎饼果子:530, 饺子:215, 锅贴:240,
+  华夫饼:420, 小笼包:210, 山药段:285, 玉米:245,
+  煎蛋:390, 白煮鸡蛋:189, 培根:390, 香肠:410, 牛油果:271,
+  蓝莓:155, 猕猴桃:315, 树莓:190, 草莓:135, 圣女果:101
 };
-const roundFoods = new Set(Array.from('🥯🥞🍳🥚🥣🍎🫐🍊🍅☕🍵'));
+const roundFoods = new Set(['贝果','小笼包','煎蛋','蓝莓']);
 const edit = $('#edit');
 
+function foodDimensions(item) {
+  const size = foodSizes[item.name];
+  const picture = foodImages.get(item.name);
+  if (item.name === '可颂') return [size * picture.naturalWidth / picture.naturalHeight, size];
+  const width = item.name === '培根' ? size * 1.2 : size;
+  return [width, size * picture.naturalHeight / picture.naturalWidth];
+}
+
 function foodBounds(item) {
-  const size = foodSizes[item.icon];
-  if (item.icon==='🌭') return [size*.91,size*.3];
-  if (item.icon==='🍳') return [size*.94,size*.65];
-  if (item.icon==='🍞') return [size*.89,size*.94];
-  return [size,size];
+  const size = foodSizes[item.name];
+  if (item.name==='香肠') return [size*.91,size*.3];
+  if (item.name==='煎蛋') return [size*.94,size*.65];
+  if (item.name==='面包') return [size*.89,size*.94];
+  return foodDimensions(item);
 }
 
 function positionEdit() {
@@ -33,9 +38,9 @@ function positionEdit() {
   const rect = canvas.getBoundingClientRect();
   const scale = rect.width/1200;
   const c = Math.cos(plateAngle), s = Math.sin(plateAngle);
-  const {x,y,angle,icon} = selected;
+  const {x,y,angle,name} = selected;
   const [w,h] = foodBounds(selected);
-  const round = roundFoods.has(icon);
+  const round = roundFoods.has(name);
   const a = Math.abs(Math.cos(angle+plateAngle)), b = Math.abs(Math.sin(angle+plateAngle));
   const width = round ? w : w*a+h*b;
   const height = round ? w : h*a+w*b;
@@ -49,7 +54,7 @@ function positionEdit() {
 // 盘径变化后也给旋转后的素材和边缘按钮留空间。
 function constrainFood(item,r) {
   const [w,h] = foodBounds(item);
-  const extent = roundFoods.has(item.icon) ? w/2 : Math.hypot(w,h)/2;
+  const extent = roundFoods.has(item.name) ? w/2 : Math.hypot(w,h)/2;
   const limit = Math.min(.86,(555-extent)/r);
   const distance = Math.hypot(item.x,item.y);
   if (distance>limit) {
@@ -64,27 +69,78 @@ function containsFood(item,x,y) {
   const [w,h]=foodBounds(item);
   const u=(dx*c+dy*s)/Math.max(65,w/2);
   const v=(dy*c-dx*s)/Math.max(65,h/2);
-  return roundFoods.has(item.icon) ? u*u+v*v<=1 : Math.abs(u)<=1 && Math.abs(v)<=1;
+  return roundFoods.has(item.name) ? u*u+v*v<=1 : Math.abs(u)<=1 && Math.abs(v)<=1;
 }
 
 const foodImages = new Map();
-for (const [icon, path] of Object.entries({
-  '🍞': 'staples/toast.png',
-  '🍳': 'protein/fried-egg.png',
-  '🌭': 'protein/sausage.png'
+// 网页图片沿用入口脚本的版本号，离线小工具使用原始路径。
+const foodVersion = !api && location.protocol.startsWith('http')
+  ? new URL(document.currentScript.src).search : '';
+for (const [name, path] of Object.entries({
+  '面包': 'staples/toast.png',
+  '可颂': 'staples/croissant.png',
+  '贝果': 'staples/bagel.png',
+  '欧包': 'staples/country-bread.png',
+  '煎饼果子': 'staples/jianbing.png',
+  '饺子': 'staples/dumpling.png',
+  '锅贴': 'staples/potsticker.png',
+  '玉米': 'staples/corn.png',
+  '华夫饼': 'staples/waffle.png',
+  '小笼包': 'staples/xiaolongbao.png',
+  '山药段': 'staples/yam.png',
+  '白煮鸡蛋': 'protein/boiled-egg.png',
+  '草莓': 'fruits/strawberry.png',
+  '圣女果': 'fruits/cherry-tomato.png',
+  '蓝莓': 'fruits/blueberries.png',
+  '猕猴桃': 'fruits/kiwi.png',
+  '牛油果': 'fats/avocado.png',
+  '树莓': 'fruits/raspberries.png',
+  '培根': 'protein/bacon.png',
+  '煎蛋': 'protein/fried-egg.png',
+  '香肠': 'protein/sausage.png'
 })) {
   const picture = new Image();
-  picture.src = './assets/foods/' + path;
-  foodImages.set(icon, picture);
+  picture.src = './assets/foods/' + path + foodVersion;
+  foodImages.set(name, picture);
 }
 const settings = [
-  [plateStyles.map(p => p.name), ['圆盘','椭圆','圆角方盘'], plateStyles.map(p => p.name), ['彩绘','光面','细纹'], ['白圈','点点','双线','素面']],
+  [plateStyles.map(p => p.name), ['圆盘','椭圆','圆角方盘','深圆盘','花边盘'], plateStyles.map(p => p.name), ['白圈','点点','双线','素面'], ['无图案','小花','星星','爱心']],
   [['叉勺','筷子','双勺','不放餐具'], ['叉勺','筷子','双勺'], ['木棕','海蓝','朱红','墨黑'], ['光面','木纹'], ['素面','条纹','圆点']]
 ];
 const plate = [0,0,0,0,0];
 const tools = [3,0,0,0,0];
 const sizes = [50,50];
-const image = $('#placeholder');
+let plateCache;
+function plateArtwork(color, shape) {
+  if (!plateCache || plateCache.color!==color || plateCache.shape!==shape) {
+    plateCache={color,shape,canvas:makeCrayonPlate(color,shape)};
+  }
+  return plateCache.canvas;
+}
+const swatches = new Map();
+function plateOption(group, i, label) {
+  const option=document.createElement('button');
+  option.className='plate-option';
+  option.setAttribute('aria-label',label);
+  const sample=document.createElement('canvas');
+  sample.width=sample.height=192;
+  const c=sample.getContext('2d');
+  if (group===2 || group===0) {
+    const color=plateStyles[i].color;
+    if (!swatches.has(color)) swatches.set(color,makeCrayonPlate(color,0,true));
+    c.drawImage(swatches.get(color),0,0);
+  } else {
+    const color=plateStyles[plate[2]].color;
+    c.translate(96,96);
+    if (i===1) c.scale(1,.72);
+    c.drawImage(makeCrayonPlate(color,i,true),-96,-96);
+    c.scale(.246,.246);
+    drawTexture(c,315,i,plate[3]);
+    drawBasin(c,315,i);
+  }
+  option.appendChild(sample);
+  return option;
+}
 let plateAngle = 0;
 let mode = 0, items = [], selected = null, drag = null, timer;
 function toast(message) {
@@ -94,21 +150,23 @@ function toast(message) {
   timer = setTimeout(() => { $('output').hidden = true; }, 1900);
 }
 function radius() { return 250 + sizes[0]*1.8; }
-function outline(ctx, r) {
-  ctx.beginPath();
-  if (plate[1] === 2) {
-    const a = r*.64;
-    ctx.moveTo(-a,-r);
-    ctx.arcTo(r,-r,r,r,r-a);
-    ctx.arcTo(r,r,-r,r,r-a);
-    ctx.arcTo(-r,r,-r,-r,r-a);
-    ctx.arcTo(-r,-r,r,-r,r-a);
-    ctx.closePath();
-  } else ctx.arc(0,0,r,0,2*Math.PI);
-}
 // 沿盘壁叠画长短不一的弧线。固定笔迹，转动或缩放时不闪动。
-function drawBasin(ctx, r) {
-  const shadow = ['#dc8d34', '#527f95', '#bc6252'][plate[2]];
+function drawBasin(ctx, r, shape=plate[1]) {
+  // 椭圆沿用盘面变换。方盘沿圆角轮廓投射每个折返点。
+  function strokePoint(x,y) {
+    if (shape===4) {
+      const k=.55+.45*scallop(Math.atan2(y,x));
+      ctx.lineTo(x*k,y*k);
+      return;
+    }
+    if (shape!==2) {
+      ctx.lineTo(x,y);
+      return;
+    }
+    const scale = Math.hypot(x,y) / Math.pow(x**6+y**6,1/6);
+    ctx.lineTo(x*scale,y*scale);
+  }
+  const shadow = plateStyles[plate[2]].shadow;
   ctx.save();
   ctx.scale(r/315, r/315);
   ctx.setLineDash([]);
@@ -135,12 +193,39 @@ function drawBasin(ctx, r) {
         const t = j/9;
         const angle = (a+(end-a)*t)*Math.PI/180;
         const dist = d+(edge-d)*t+(j && j<9 ? (random()-.5)*4 : 0);
-        ctx.lineTo(dist*Math.cos(angle), dist*Math.sin(angle));
+        strokePoint(dist*Math.cos(angle), dist*Math.sin(angle));
       }
       ctx.stroke();
       a=end;
       d=edge;
     }
+  }
+  if (shape===3) {
+    // 碗壁从口沿向内收，侧锋斜擦，碗底保留一块较小的亮面。
+    function wall(start, end, ink, opacity, depth) {
+      ctx.strokeStyle=ink;
+      for (let i=start;i<end;i+=.85+random()*.8) {
+        const t=(i-start)/(end-start);
+        const weight=Math.sin(Math.PI*t);
+        const inner=158+random()*21;
+        const outer=inner+depth*weight*(.55+random()*.45);
+        ctx.globalAlpha=opacity*(.28+random()*.72)*weight;
+        ctx.lineWidth=3+random()*6;
+        ctx.beginPath();
+        for(let j=0;j<=7;j++) {
+          const a=(i+j*.93+random()*.65)*Math.PI/180;
+          const d=inner+(outer-inner)*j/7+random()*3;
+          ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
+        }
+        ctx.stroke();
+      }
+    }
+    wall(123,319,shadow,.24,101);
+    wall(159,282,shadow,.27,53);
+    wall(-6,108,'#fffefa',.68,82);
+    wall(26,85,'#fffefa',.76,42);
+    ctx.strokeStyle=shadow;
+    ctx.scale(.68,.68);
   }
   rub(159,3,.31);
   rub(174,7,.32);
@@ -160,7 +245,7 @@ function drawBasin(ctx, r) {
     ctx.globalAlpha = opacity;
     ctx.lineWidth = width;
     ctx.beginPath();
-    for (const [x,y] of points) ctx.lineTo(x,y);
+    for (const [x,y] of points) strokePoint(x,y);
     ctx.stroke();
   }
   chalk(4, .62, [[209,99],[204,111],[198,116]]);
@@ -176,33 +261,80 @@ function drawBasin(ctx, r) {
   chalk(3, .61, [[26,235],[11,237]]);
   ctx.restore();
 }
+// 盘底只缓存蜡笔笔触。纹理和单体图案均独立叠画，不填充背景。
+function drawTexture(ctx,r,shape,texture,ink='white',preview=false) {
+  if (texture===3) return;
+  ctx.save();
+  ctx.scale(r/315,r/315);
+  ctx.lineCap='round';
+  ctx.strokeStyle=ink;
+  ctx.fillStyle=ink;
+  const dots=texture===1;
+  const count=dots ? (preview?15:78) : 480;
+  function ring(radius) {
+    ctx.beginPath();
+    for (let i=0;i<count;i++) {
+      const a=i*2*Math.PI/count;
+      const x=Math.cos(a), y=Math.sin(a);
+      const edge=shape===4 ? scallop(a) : shape===2 ? 1/Math.pow(x**6+y**6,1/6) : 1;
+      const d=(radius+3*Math.sin(3*a+.3)+1.8*Math.sin(5*a-1)+1.2*Math.cos(9*a)+Math.sin(17*a)+.65*Math.sin(103*a))*edge;
+      const px=d*x-3, py=d*y*1.011+3;
+      if (dots) {
+        ctx.beginPath();
+        ctx.arc(px,py,preview?19:5.5,0,Math.PI*2);
+        ctx.fill();
+      } else ctx.lineTo(px,py);
+    }
+    if (!dots) {
+      ctx.closePath();
+      ctx.lineWidth=preview?16:6.3;
+      ctx.stroke();
+    }
+  }
+  ring(286);
+  if (texture===2) ring(preview?218:266);
+  ctx.restore();
+}
+
+function drawMotif(ctx,r,index) {
+  if (!index) return;
+  ctx.save();
+  ctx.scale(r/100,r/100);
+  ctx.fillStyle='#e36e59';
+  ctx.beginPath();
+  if (index===1) {
+    for (let i=0;i<6;i++) {
+      ctx.rotate(Math.PI/3);
+      ctx.beginPath();
+      ctx.ellipse(0,-49,29,44,.08,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.fillStyle='#ffdd83';
+    ctx.beginPath();
+    ctx.arc(0,0,28,0,Math.PI*2);
+  } else if (index===2) {
+    ctx.fillStyle='#e79c38';
+    for (let i=0;i<10;i++) {
+      const a=i*Math.PI/5-1.7, d=i%2?46:98;
+      ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
+    }
+  } else {
+    ctx.moveTo(0,85);
+    ctx.bezierCurveTo(-183,-38,-40,-125,0,-44);
+    ctx.bezierCurveTo(55,-132,169,-31,0,85);
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawPlate(ctx, r, color) {
   ctx.save();
-  if (plate[1] === 1) ctx.scale(1,.78);
-  if (!plate[2] && plate[1] !== 2 && !plate[3] && !plate[4]) {
-    const d = r*2.415;
-    if (image.naturalWidth) ctx.drawImage(image,-d/2,-d/2,d,d);
-  } else {
-    outline(ctx, r);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.clip();
-    if (plate[3] !== 1 && image.naturalWidth) {
-      ctx.globalAlpha = .28;
-      ctx.drawImage(image,-r,-r,2*r,2*r);
-      ctx.globalAlpha = 1;
-    }
-    if (plate[3] === 2) {
-      ctx.fillStyle = 'rgba(120,76,32,.12)';
-      for(let y=-r;y<r;y+=10) ctx.fillRect(-r,y,2*r,2);
-    }
-    ctx.strokeStyle = 'white';
-    ctx.lineWidth = 5;
-    if (plate[4] === 1) { ctx.lineCap='round'; ctx.setLineDash([1,22]);ctx.lineWidth=10; }
-    if (plate[4] !== 3) { outline(ctx, r-20);ctx.stroke(); }
-    if (plate[4] === 2) { outline(ctx, r-34);ctx.stroke(); }
-  }
-  if (plate[1] === 0) drawBasin(ctx, r);
+  if (plate[1]===1) ctx.scale(1,.78);
+  const d=r*720/315;
+  ctx.drawImage(plateArtwork(color,plate[1]),-d/2,-d/2,d,d);
+  drawBasin(ctx,r);
+  drawTexture(ctx,r,plate[1],plate[3]);
+  drawMotif(ctx,r*.2,plate[4]);
   ctx.restore();
 }
 function drawTools(r) {
@@ -266,15 +398,8 @@ function paintBreakfast(ctx, list) {
     ctx.save();
     ctx.translate(item.x*r,item.y*r);
     ctx.rotate(item.angle);
-    const size = foodSizes[item.icon];
-    const picture = foodImages.get(item.icon);
-    if (picture) {
-      ctx.drawImage(picture,-size/2,-size/2,size,size);
-    } else {
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.font=size+'px "Apple Color Emoji","Noto Color Emoji",sans-serif';
-      ctx.fillText(item.icon,0,0);
-    }
+    const [width,height] = foodDimensions(item);
+    ctx.drawImage(foodImages.get(item.name),-width/2,-height/2,width,height);
     ctx.restore();
   });
 }
@@ -298,7 +423,7 @@ function select(item) {
   $('#edit').hidden=!item;
   draw();
 }
-function menu(button, panel, labels, active, action, food) {
+function menu(button, panel, labels, active, action, food, group) {
   const open=button.getAttribute('aria-expanded')==='true';
   closeMenus();select(null);
   if (open) return;
@@ -307,6 +432,8 @@ function menu(button, panel, labels, active, action, food) {
   if (food) {
     $('main').classList.add('food-open');
     $('header').setAttribute('aria-hidden','true');
+    panel.classList.toggle('two-rows', labels.length > 8);
+    panel.style.setProperty('--food-columns', Math.ceil(labels.length / 2));
     panel.setAttribute('aria-hidden','false');
     const back=document.createElement('button');
     back.textContent='‹';
@@ -314,37 +441,62 @@ function menu(button, panel, labels, active, action, food) {
     back.setAttribute('aria-label','返回食物分类');
     back.addEventListener('click',closeMenus);
     panel.appendChild(back);
-  } else panel.hidden=false;
+  } else {
+    panel.classList.toggle('palette', !mode && (group===2 || group===0));
+    panel.hidden=false;
+  }
   $('#size').hidden=!food;
   labels.forEach((label,i)=>{
-    const option=document.createElement('button');
+    const visual=!mode && (group===1 || group===2 || (group===0 && i<plateStyles.length));
+    const option=visual ? plateOption(group,i,label) : document.createElement('button');
     if (food) {
-      const key = Array.from(label)[0];
-      const picture = foodImages.get(key);
-      const icon = picture ? picture.cloneNode() : document.createElement('b');
-      if (picture) {
-        icon.alt = '';
-        if (!picture.complete) {
-          option.disabled = true;
-          picture.addEventListener('load', () => { option.disabled = false; }, {once:true});
-        } else if (!picture.naturalWidth) option.disabled = true;
-      } else icon.textContent = key;
-      option.setAttribute('aria-label',label.slice(key.length));
+      const picture = foodImages.get(label);
+      const icon = picture.cloneNode();
+      icon.alt = '';
+      if (!picture.complete) {
+        option.disabled = true;
+        picture.addEventListener('load', () => { option.disabled = false; }, {once:true});
+      } else if (!picture.naturalWidth) option.disabled = true;
+      option.setAttribute('aria-label',label);
+      option.appendChild(icon);
+    } else if (!mode && (group===3 || group===4)) {
+      option.className='plate-option';
+      option.setAttribute('aria-label',label);
+      const icon=document.createElement('canvas');
+      icon.width=icon.height=144;
+      const c=icon.getContext('2d');
+      c.translate(72,72);
+      if ((group===3 && i===3) || (group===4 && i===0)) {
+        c.strokeStyle='#9b9188';
+        c.lineWidth=5;
+        c.beginPath();
+        c.arc(0,0,40,0,Math.PI*2);
+        c.moveTo(-28,28);
+        c.lineTo(28,-28);
+        c.stroke();
+      } else if (group===3) {
+        if (plate[1]===1) c.scale(1,.78);
+        drawTexture(c,51,plate[1],i,'#684e3a',true);
+      } else drawMotif(c,48,i);
       option.appendChild(icon);
     } else if (button.textContent.trim()==='图案') {
       option.className='pattern '+(mode?'tool':'plate')+' pattern-'+i;
       option.setAttribute('aria-label',label);
-    } else option.textContent=label;
+    } else if (!visual) option.textContent=label;
     option.setAttribute('aria-pressed',String(i===active));
-    option.addEventListener('click',()=>{closeMenus();action(i);draw();});
+    option.addEventListener('click',()=>{
+      if (!food) closeMenus();
+      action(i);
+      draw();
+    });
     panel.appendChild(option);
   });
 }
 document.querySelectorAll('header button').forEach((button,index)=>{
-  button.addEventListener('click',()=>menu(button,$('#choices'),foods[index].split(' '),-1,i=>{
+  button.addEventListener('click',()=>menu(button,$('#choices'),foods[index],-1,i=>{
     const n=items.length;
     // 抵消当前盘面旋转，让新食物以选择区的朝向出现。
-    const item={name:foods[index].split(' ')[i].slice(2),icon:Array.from(foods[index].split(' ')[i])[0],x:n ? 0.5*Math.cos(n*2.4):0,y:n ? 0.5*Math.sin(n*2.4):0,angle:-plateAngle};
+    const item={name:foods[index][i],x:n ? 0.5*Math.cos(n*2.4):0,y:n ? 0.5*Math.sin(n*2.4):0,angle:-plateAngle};
     items.push(item);select(item);
   },true));
 });
@@ -372,7 +524,7 @@ document.querySelectorAll('nav button').forEach((button,index)=>{
       if (mode && index===0 && i!==3) tools[1]=i;
       if (mode && index===1) tools[0]=i;
       if (mode && index>1 && tools[0]===3) tools[0]=tools[1];
-    });
+    },false,index);
   });
 });
 $('input').addEventListener('input',e=>{sizes[mode]=Number(e.target.value);draw();});
@@ -456,10 +608,7 @@ async function safeArea() {
 }
 safeArea();
 window.addEventListener('resize',safeArea);
-function ready() {draw();image.hidden=true;}
-if (image.complete) ready();
-else image.addEventListener('load',ready);
-
+draw();
 // 列表从上到下，画布从下到上。
 function renderLayers() {
   const scroll=layers.scrollTop;
@@ -470,9 +619,8 @@ function renderLayers() {
     row.innerHTML='<button class="eye"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button><div class="layer-thumb"></div><button class="grip"></button>';
     const eye=row.querySelector('.eye'), grip=row.querySelector('.grip');
     const thumb=row.querySelector('.layer-thumb');
-    const picture=foodImages.get(item.icon);
-    if (picture) thumb.append(picture.cloneNode());
-    else thumb.textContent=item.icon;
+    const picture=foodImages.get(item.name);
+    thumb.append(picture.cloneNode());
     function syncEye() {
       row.classList.toggle('muted',!!item.hidden);
       eye.setAttribute('aria-label',(item.hidden?'显示':'隐藏')+item.name);
@@ -652,7 +800,6 @@ async function generate(format) {
     } finally {if (active()) setBusy(false);}
   }
   try {
-    if (!image.complete) await image.decode();
     if (!active()) return;
     const target=document.createElement('canvas');
     target.width=target.height=video?720:1200;

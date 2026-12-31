@@ -4,7 +4,7 @@
 
 本项目是离线运行的小红书早餐摆盘小工具。根目录的 `index.html`、`style.css`、`script.js` 为应用入口和界面实现，`export.js` 负责媒体编码与封装。使用原生 HTML、CSS、JavaScript，无需依赖安装。
 
-`assets/icons/` 存放盖印组件 SVG，`assets/ui/` 存放界面装饰，`assets/plates/` 存放餐盘图片及颜色目录。食物和餐具素材分别归入 `assets/foods/` 和 `assets/utensils/`。食物按主食、蛋白、脂肪、水果、饮品分类。
+`assets/icons/` 存放盖印组件 SVG，`assets/ui/` 存放界面装饰，`assets/plates/` 存放餐盘绘制代码及颜色目录。奶油杏餐盘使用 `crayon.js` 生成离屏画布，原 PNG 仅供对照，打包时排除。食物和餐具素材分别归入 `assets/foods/` 和 `assets/utensils/`。食物按主食、蛋白、脂肪、水果、饮品分类。
 
 以 `._` 开头的文件为 macOS 元数据，不参与打包。
 

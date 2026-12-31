@@ -17,7 +17,6 @@ nav img {width:38px;height:38px}
 nav button:last-child {margin-left:8px}
 #desk {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100vw;height:100vw;max-width:52vh;max-height:52vh}
 canvas {width:100%;height:100%;touch-action:none}
-#placeholder {position:absolute;left:15.8%;top:15.8%;width:68.4%;pointer-events:none}
 #size {position:absolute;left:50%;transform:translateX(-50%);width:163px;height:44px;bottom:calc(14vh + var(--bottom));background:url(./assets/ui/size.svg) center 0 / 163px 35px no-repeat}
 input {appearance:none;-webkit-appearance:none;background:transparent;margin:8px -4px;width:171px;height:44px;touch-action:none;cursor:pointer}
 input::-webkit-slider-thumb {-webkit-appearance:none;width:17px;height:17px;border-radius:48% 52% 46% 54%;background:white;border:1px solid #202020}
@@ -118,3 +117,34 @@ nav button:nth-child(n+2):nth-child(-n+5) img {transform:scale(.84)}
 #processOptions {display:grid;grid-template-columns:1fr 1fr .72fr;gap:7px;margin-top:12px}
 #processOptions button {border-radius:24px;background:#191919;color:white;letter-spacing:0;padding-bottom:4px}
 #processOptions #cancelProcess {background:#eee;color:inherit}
+
+#choices.two-rows {
+  display:grid;
+  grid-template-columns:36px repeat(var(--food-columns,6),minmax(0,54px));
+  grid-template-rows:repeat(2,1fr);
+  gap:0;
+}
+#choices.two-rows .back {grid-row:1 / 3}
+#choices.two-rows button {width:100%;height:100%}
+
+#options .plate-option {
+  display:grid;
+  place-items:center;
+  width:64px;
+  height:60px;
+  margin:2px 5px;
+  padding:0;
+  border-radius:16px;
+}
+.plate-option canvas {width:49px;height:49px;pointer-events:none}
+.plate-option[aria-pressed=true] {background:#fff5ed;box-shadow:inset 0 0 0 1.5px #e75c47}
+#options.palette {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  padding:8px;
+  row-gap:4px;
+}
+#options.palette .plate-option {width:100%;height:52px;margin:0;border-radius:14px}
+#options.palette canvas {width:44px;height:44px}
+#options.palette button:not(.plate-option) {grid-column:span 3}
+#options:not(.palette) .plate-option {width:18%;max-width:64px;margin:2px}
